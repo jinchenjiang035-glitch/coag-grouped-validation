@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "applicable": true,
+  "auditable": true,
+  "verdict": "PASS",
+  "backend": "python-matplotlib",
+  "summary": {
+    "fail": 0,
+    "warn": 0,
+    "comparisons": 1,
+    "exemptions": 2
+  },
+  "tolerances": {
+    "alignment_pt": 1.5,
+    "gutter_pt": 1.5
+  },
+  "layout": {
+    "schema_version": 1,
+    "backend": "python-matplotlib",
+    "figure": {
+      "width_pt": 538.5600000000001,
+      "height_pt": 187.20000000000002
+    },
+    "panels": [
+      {
+        "id": "a",
+        "bbox_pt": [
+          27.78024000000001,
+          27.149575937500003,
+          217.00533134328353,
+          169.16278303750002
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 0,
+        "col_stop": 1
+      },
+      {
+        "id": "b",
+        "bbox_pt": [
+          249.22581134328354,
+          27.149575937500003,
+          389.39254567164187,
+          169.16278303750002
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 1,
+        "col_stop": 2
+      },
+      {
+        "id": "c",
+        "bbox_pt": [
+          395.39302567164196,
+          27.149575937500003,
+          535.5597600000001,
+          169.16278303750002
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 2,
+        "col_stop": 3
+      }
+    ],
+    "row_groups": [
+      {
+        "id": "inferred-row-1",
+        "panels": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "column_groups": [],
+    "boundary_groups": [],
+    "exemptions": [
+      {
+        "panels": [
+          "a",
+          "b",
+          "c"
+        ],
+        "checks": [
+          "panel-width"
+        ],
+        "reason": "Panel (a) shows all 1,620 rows and is intentionally wider than the two residual panels"
+      },
+      {
+        "panels": [
+          "a",
+          "b",
+          "c"
+        ],
+        "checks": [
+          "horizontal-gutter"
+        ],
+        "reason": "Panel (c) shares the residual y-axis with (b), so the b–c gutter carries no y-axis labels"
+      }
+    ]
+  },
+  "findings": []
+}

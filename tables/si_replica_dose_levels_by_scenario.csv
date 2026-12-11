@@ -1,0 +1,7 @@
+dose_level,normalOperation,extremeEvents,accidentalEvents
+0.0,166,1517,270
+0.4,0,1275,0
+0.5,3794,3,5395
+1.0,1340,4344,3235
+1.5,1166,0,0
+2.0,0,0,459

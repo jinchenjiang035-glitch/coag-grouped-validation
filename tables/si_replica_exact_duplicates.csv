@@ -1,0 +1,6 @@
+metric,value
+n_rows,22964
+n_rows_in_exact_duplicate_keys,15313
+n_extra_copies_beyond_first,8809
+n_keys_shared_across_sheets,6103
+n_keys_shared_across_scenarios,0

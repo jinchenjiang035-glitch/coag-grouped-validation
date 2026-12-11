@@ -1,0 +1,5 @@
+scenario,n_sheets,n_constant_sheets,n_multilevel_sheets,n_rows,n_constant_rows,n_multilevel_rows,largest_sheet,largest_sheet_rows,largest_sheet_share_of_scenario
+accidentalEvents,29,28,1,9359,4110,5249,accidentalEvents.xlsx_salina_datos,5249,0.5608505182177583
+extremeEvents,19,17,2,7139,2332,4807,extremeEvents.xlsx_solidos_datos,4787,0.6705420927300743
+normalOperation,39,37,2,6466,5969,497,normalOperation.xlsx_pico5,399,0.06170739251469223
+all,87,82,5,22964,12411,10553,,0,

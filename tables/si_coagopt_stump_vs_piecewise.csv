@@ -1,0 +1,4 @@
+estimator,in_sample_accuracy,in_sample_macro_f1
+DecisionTree max_depth=1 (in-sample),0.75,0.6
+DecisionTree max_depth=2 (in-sample),1.0,1.0
+RandomForest max_depth=1 (stratified CV),1.0,1.0

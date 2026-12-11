@@ -1,0 +1,3 @@
+features,n,accuracy,macro_f1
+T_in only,81,1.0,1.0
+"T_in, pH, conductivity",81,0.8246913580246913,0.6231497799417138

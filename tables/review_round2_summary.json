@@ -1,0 +1,182 @@
+{
+  "replica_transfer_round2": [
+    {
+      "task": "Coagulant dose from inlet quality",
+      "test_scenario": "extremeEvents",
+      "n_test": 7139,
+      "n_test_sheets": 19,
+      "r2_random_fivefold_normal": 0.995004718591522,
+      "r2": 0.03833070842417163,
+      "rmse": 0.4097444253639372,
+      "mae": 0.37946631180837653,
+      "rmse_median": 0.45500746935679204,
+      "rmse_mean": 0.42761954304410754,
+      "mae_median": 0.4283513097072419,
+      "mae_mean": 0.3695265378349158,
+      "rmse_model_minus_median_sheet_ci": [
+        -0.07845379091081227,
+        -0.01699991297896678
+      ],
+      "share_sheet_boot_model_better": 0.9993
+    },
+    {
+      "task": "Coagulant dose from inlet quality",
+      "test_scenario": "accidentalEvents",
+      "n_test": 9359,
+      "n_test_sheets": 29,
+      "r2_random_fivefold_normal": 0.995004718591522,
+      "r2": -0.286453669152553,
+      "rmse": 0.43952291620825484,
+      "mae": 0.3719780425259109,
+      "rmse_median": 0.45163567577277347,
+      "rmse_mean": 0.38948311180082174,
+      "mae_median": 0.26081846351105886,
+      "mae_mean": 0.3179141623272953,
+      "rmse_model_minus_median_sheet_ci": [
+        -0.057322437739646744,
+        0.08301320401088887
+      ],
+      "share_sheet_boot_model_better": 0.6802
+    },
+    {
+      "task": "Outlet turbidity from inlet quality and dose",
+      "test_scenario": "extremeEvents",
+      "n_test": 7139,
+      "n_test_sheets": 19,
+      "r2_random_fivefold_normal": 0.962470369278319,
+      "r2": -10.497508838015934,
+      "rmse": 0.743405327522492,
+      "mae": 0.5465906143297378,
+      "rmse_median": 0.46034279789018323,
+      "rmse_mean": 0.2208347523388241,
+      "mae_median": 0.40478195195405536,
+      "mae_mean": 0.09468890544837923,
+      "rmse_model_minus_median_sheet_ci": [
+        0.04724895609357087,
+        0.3477844236602851
+      ],
+      "share_sheet_boot_model_better": 0.0052
+    },
+    {
+      "task": "Outlet turbidity from inlet quality and dose",
+      "test_scenario": "accidentalEvents",
+      "n_test": 9359,
+      "n_test_sheets": 29,
+      "r2_random_fivefold_normal": 0.962470369278319,
+      "r2": -2.24013649346115,
+      "rmse": 0.8544355857207888,
+      "mae": 0.7088396606243543,
+      "rmse_median": 0.557415192224198,
+      "rmse_mean": 0.48241917481880514,
+      "mae_median": 0.33450255743134966,
+      "mae_mean": 0.3281780672814711,
+      "rmse_model_minus_median_sheet_ci": [
+        0.23839184271704944,
+        0.5312100996120492
+      ],
+      "share_sheet_boot_model_better": 0.0
+    }
+  ],
+  "edwards_logo_vs_median_dummy": {
+    "r2_log1p_model": 0.26202089717053734,
+    "r2_log1p_median_dummy": -0.12674043707926352,
+    "mae_model": 3.0775504445122537,
+    "mae_median_dummy": 3.0928499542543455,
+    "spearman_model": 0.662975490853205,
+    "balanced_acc_model": 0.7742548538163843,
+    "balanced_acc_median_dummy": 0.5,
+    "within_spearman_median": 0.6939429380040488,
+    "within_spearman_n_groups": 63,
+    "within_spearman_share_positive": 0.8571428571428571,
+    "within_spearman_median_large": 0.729829054055404,
+    "within_r2_offset_corrected_median": 0.35198342937569893,
+    "within_r2_offset_corrected_median_large": 0.38590013838924364,
+    "n_large_groups": 27,
+    "B": 10000,
+    "d_r2log_model_minus_median_ci": [
+      -0.05096603290720463,
+      0.6524397561688831
+    ],
+    "d_mae_model_minus_median_ci": [
+      -0.7644213153049615,
+      0.7371866439401213
+    ],
+    "share_model_mae_better": 0.5205,
+    "spearman_model_ci": [
+      0.5580502269037062,
+      0.749192868528149
+    ],
+    "balanced_acc_model_ci": [
+      0.7255970624011554,
+      0.8211384739571355
+    ],
+    "within_spearman_median_ci": [
+      0.6,
+      0.7826908981308054
+    ]
+  },
+  "edwards_logo_strata": [
+    {
+      "stratum": "Single-coagulant fingerprints",
+      "n_groups": 88,
+      "n_jars": 638,
+      "median_inlet_turbidity": 5.8,
+      "median_settled_turbidity": 0.945,
+      "r2_random_fivefold": 0.8016449806232255,
+      "r2_pooled": 0.569520129428551,
+      "r2_group_mean": 0.5551487289461281,
+      "r2_log1p": 0.490080746285147,
+      "rmse": 2.7827548882451767,
+      "rmse_mean_dummy": 4.515346756072785,
+      "mae": 1.3081685546775004,
+      "mae_median_dummy": 1.6560501567398123,
+      "share_sse": 0.08803394546316677
+    },
+    {
+      "stratum": "Multi-coagulant fingerprints",
+      "n_groups": 13,
+      "n_jars": 455,
+      "median_inlet_turbidity": 7.5,
+      "median_settled_turbidity": 1.32,
+      "r2_random_fivefold": 0.9096726765542729,
+      "r2_pooled": 0.013053946417536766,
+      "r2_group_mean": -0.1825580441860173,
+      "r2_log1p": 0.08228528243074262,
+      "rmse": 10.605810151500943,
+      "rmse_mean_dummy": 11.030502710119084,
+      "mae": 5.558573841687138,
+      "mae_median_dummy": 5.107527472527473,
+      "share_sse": 0.9119660545368333
+    },
+    {
+      "stratum": "Aluminium-like codes (297, 333), refit",
+      "n_groups": 44,
+      "n_jars": 693,
+      "median_inlet_turbidity": 6.6,
+      "median_settled_turbidity": 0.81,
+      "r2_pooled": 0.5759660598890429,
+      "r2_group_mean": 0.5969902942678997,
+      "r2_log1p": 0.551581258420786,
+      "rmse": 3.507161307980991,
+      "rmse_mean_dummy": 5.4191195010144,
+      "mae": 1.5305797572465214,
+      "mae_median_dummy": 1.9983694083694086,
+      "r2_random_fivefold": 0.842806389010664
+    },
+    {
+      "stratum": "Ferric-like codes (162, 270), refit",
+      "n_groups": 17,
+      "n_jars": 147,
+      "median_inlet_turbidity": 7.5,
+      "median_settled_turbidity": 0.8,
+      "r2_pooled": -0.6406468774436314,
+      "r2_group_mean": -0.4660528678052953,
+      "r2_log1p": -1.0514574769771015,
+      "rmse": 4.233562178438077,
+      "rmse_mean_dummy": 3.352956392399382,
+      "mae": 2.1282755123101884,
+      "mae_median_dummy": 1.2027891156462585,
+      "r2_random_fivefold": 0.28384565401220196
+    }
+  ]
+}

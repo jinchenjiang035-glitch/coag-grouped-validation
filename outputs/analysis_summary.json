@@ -27,45 +27,51 @@
     "primary_model": "RandomForest",
     "primary_cv_rf": {
       "model": "RandomForest",
+      "encoding": "onehot_in_fold",
       "n_groups": 101,
-      "rmse": 6.6832461050106335,
-      "mae": 2.682824697198536,
-      "r2": 0.26850927450692497,
-      "global_mean_baseline": {
+      "rmse": 7.165559879280316,
+      "mae": 3.0775504445122537,
+      "r2": 0.15911970524394092,
+      "fold_training_mean_baseline": {
+        "rmse": 7.908935431284638,
+        "mae": 4.24986557583897,
+        "r2": -0.024400958471995304
+      },
+      "global_outcome_mean_reference": {
         "rmse": 7.814173358827051,
         "mae": 4.208677477652432,
         "r2": 0.0
       },
-      "rmse_reduction_vs_baseline": 0.14472768927488644,
+      "rmse_reduction_vs_training_mean": 0.09399186002503201,
       "logo_error_distribution": {
         "n_groups": 101,
-        "mae_median_ntu": 1.0400748544973566,
-        "mae_p25_ntu": 0.32488565587190626,
-        "mae_p75_ntu": 1.9305309523809504,
-        "n_groups_mae_gt_5_ntu": 8,
+        "mae_median_ntu": 0.8248720350764372,
+        "mae_p25_ntu": 0.2915775661375662,
+        "mae_p75_ntu": 2.5445133333333327,
+        "n_groups_mae_gt_5_ntu": 10,
         "n_single_jar_groups": 34,
-        "r2_pooled_sample_weighted": 0.26850927450692497,
-        "r2_group_means_one_point_per_source_water": 0.36057433376313974,
-        "r2_within_group_median": 0.07769430017126244,
-        "r2_within_group_median_n_ge_12_sd_gt_1ntu": 0.25171455206037263,
+        "r2_pooled_sample_weighted": 0.15911970524394092,
+        "r2_group_means_one_point_per_source_water": 0.28865013688658736,
+        "r2_within_group_median": -0.15060702856512753,
+        "r2_within_group_median_n_ge_12_sd_gt_1ntu": 0.1026092406907465,
         "n_groups_with_defined_within_r2": 67,
         "n_groups_subset_n12_sd1": 27,
-        "n_groups_mae_lt_2_ntu": 77,
+        "n_groups_mae_lt_2_ntu": 72,
         "cluster_bootstrap": {
           "pooled_r2": {
-            "point": 0.26850927450692497,
-            "ci_low": 0.07325470717165758,
-            "ci_high": 0.4787833023364629
+            "point": 0.15911970524394092,
+            "ci_low": -0.37538916019726964,
+            "ci_high": 0.37742530607575964
           },
           "group_mean_r2": {
-            "point": 0.36057433376313974,
-            "ci_low": 0.11612223786632254,
-            "ci_high": 0.5692599814934299
+            "point": 0.28865013688658736,
+            "ci_low": -0.1782625055949841,
+            "ci_high": 0.5233669186866646
           },
           "median_mae_per_source_ntu": {
-            "point": 1.0400748544973566,
-            "ci_low": 0.5298636984126969,
-            "ci_high": 1.2751682539682578
+            "point": 0.8248720350764372,
+            "ci_low": 0.5267275679490272,
+            "ci_high": 1.41193929100529
           }
         }
       },
@@ -87,7 +93,7 @@
           "cv_protocol": "leave_one_source_water_6col",
           "predictions_source": "logo_cv",
           "rmse": 8.317926606501452,
-          "mae": 4.557494615035099,
+          "mae": 4.557494615035097,
           "r2": -0.13308915870431282
         },
         {
@@ -107,7 +113,7 @@
           "cv_protocol": "leave_one_source_water_6col",
           "predictions_source": "logo_cv",
           "rmse": 7.288727314505584,
-          "mae": 2.912118405487201,
+          "mae": 2.9121184054872016,
           "r2": 0.12996380244343841
         },
         {
@@ -116,30 +122,88 @@
           "n_estimators": 300,
           "cv_protocol": "leave_one_source_water_6col",
           "predictions_source": "same_as_table3_primary_logo",
-          "rmse": 6.6832461050106335,
-          "mae": 2.682824697198536,
-          "r2": 0.26850927450692497
+          "rmse": 7.165559879280316,
+          "mae": 3.0775504445122537,
+          "r2": 0.15911970524394092
         }
       ]
     },
     "random_5fold_rf_si": {
       "model": "RandomForest",
+      "encoding": "onehot_in_fold",
       "n_groups": 1093,
-      "rmse": 2.4695196474778593,
-      "mae": 1.0150634380513235,
-      "r2": 0.9001245181193881
+      "rmse": 2.523548806681167,
+      "mae": 1.0513152458307964,
+      "r2": 0.8957064780991534
     },
     "si_water_plus_coagulant_rf": {
       "model": "RandomForest",
+      "encoding": "onehot_in_fold",
       "n_groups": 117,
-      "rmse": 7.752889576736539,
-      "mae": 3.0637828583752325,
-      "r2": 0.015623781514816026
+      "rmse": 8.128393382521653,
+      "mae": 3.3613491991290116,
+      "r2": -0.08204006901097638
     },
+    "coagulant_encoding_primary": "onehot_in_fold",
     "grouped_cv_all_protocols": [
       {
         "cv_protocol": "random_5fold",
         "model": "RandomForest",
+        "encoding": "onehot_in_fold",
+        "n_groups": 1093,
+        "rmse": 2.523548806681167,
+        "mae": 1.0513152458307964,
+        "r2": 0.8957064780991534
+      },
+      {
+        "cv_protocol": "leave_one_source_water_6col",
+        "model": "RandomForest",
+        "encoding": "onehot_in_fold",
+        "n_groups": 101,
+        "rmse": 7.165559879280316,
+        "mae": 3.0775504445122537,
+        "r2": 0.15911970524394092
+      },
+      {
+        "cv_protocol": "leave_one_source_water_6col_plus_coagulant",
+        "model": "RandomForest",
+        "encoding": "onehot_in_fold",
+        "n_groups": 117,
+        "rmse": 8.128393382521653,
+        "mae": 3.3613491991290116,
+        "r2": -0.08204006901097638
+      },
+      {
+        "cv_protocol": "leave_one_water_turb_ph",
+        "model": "RandomForest",
+        "encoding": "onehot_in_fold",
+        "n_groups": 98,
+        "rmse": 7.160274573949511,
+        "mae": 3.0761909253488073,
+        "r2": 0.1603597116416826
+      },
+      {
+        "cv_protocol": "leave_one_water_uv_toc",
+        "model": "RandomForest",
+        "encoding": "onehot_in_fold",
+        "n_groups": 81,
+        "rmse": 7.174515291518271,
+        "mae": 3.0895551789232463,
+        "r2": 0.1570165519607759
+      },
+      {
+        "cv_protocol": "leave_one_coagulant_only",
+        "model": "RandomForest",
+        "encoding": "onehot_in_fold",
+        "n_groups": 8,
+        "rmse": 9.619982750092495,
+        "mae": 4.485508968409812,
+        "r2": -0.5155926930316908
+      },
+      {
+        "cv_protocol": "random_5fold",
+        "model": "RandomForest",
+        "encoding": "integer_code",
         "n_groups": 1093,
         "rmse": 2.4695196474778593,
         "mae": 1.0150634380513235,
@@ -148,63 +212,71 @@
       {
         "cv_protocol": "leave_one_source_water_6col",
         "model": "RandomForest",
+        "encoding": "integer_code",
         "n_groups": 101,
         "rmse": 6.6832461050106335,
         "mae": 2.682824697198536,
         "r2": 0.26850927450692497
       },
       {
-        "cv_protocol": "leave_one_source_water_6col_plus_coagulant",
-        "model": "RandomForest",
-        "n_groups": 117,
-        "rmse": 7.752889576736539,
-        "mae": 3.0637828583752325,
-        "r2": 0.015623781514816026
-      },
-      {
-        "cv_protocol": "leave_one_water_turb_ph",
-        "model": "RandomForest",
-        "n_groups": 98,
-        "rmse": 6.675401658351662,
-        "mae": 2.6797502410019245,
-        "r2": 0.27022543827597756
-      },
-      {
-        "cv_protocol": "leave_one_water_uv_toc",
-        "model": "RandomForest",
-        "n_groups": 81,
-        "rmse": 6.69007214000716,
-        "mae": 2.688451813732674,
-        "r2": 0.26701427308271874
-      },
-      {
-        "cv_protocol": "leave_one_coagulant_only",
-        "model": "RandomForest",
-        "n_groups": 8,
-        "rmse": 10.113141975950391,
-        "mae": 4.909867373549451,
-        "r2": -0.6749664972558338
-      },
-      {
         "cv_protocol": "random_5fold",
         "model": "LightGBM",
+        "encoding": "onehot_in_fold",
         "n_groups": 1093,
-        "rmse": 3.4358101684508298,
-        "mae": 1.609386475269399,
-        "r2": 0.8066731220508613
+        "rmse": 3.2534154592443714,
+        "mae": 1.538184907148258,
+        "r2": 0.8266543418683725
+      },
+      {
+        "cv_protocol": "leave_one_source_water_6col",
+        "model": "LightGBM",
+        "encoding": "onehot_in_fold",
+        "n_groups": 101,
+        "rmse": 6.770367074499355,
+        "mae": 3.037033932599644,
+        "r2": 0.24931394584639477
       },
       {
         "cv_protocol": "random_5fold",
         "model": "PLSR",
+        "encoding": "continuous_only",
         "n_groups": 1093,
-        "rmse": 6.875956832483664,
-        "mae": 3.9549596545866477,
-        "r2": 0.22571615290594094
+        "rmse": 6.84456369359888,
+        "mae": 3.9097941444718884,
+        "r2": 0.23277021446684265
+      },
+      {
+        "cv_protocol": "leave_one_source_water_6col",
+        "model": "PLSR",
+        "encoding": "continuous_only",
+        "n_groups": 101,
+        "rmse": 7.718523963396507,
+        "mae": 4.129186652531433,
+        "r2": 0.02433117178579347
+      },
+      {
+        "cv_protocol": "random_5fold",
+        "model": "PLSR",
+        "encoding": "onehot_in_fold",
+        "n_groups": 1093,
+        "rmse": 6.450624081237221,
+        "mae": 3.8248433441994676,
+        "r2": 0.3185446847983061
+      },
+      {
+        "cv_protocol": "leave_one_source_water_6col",
+        "model": "PLSR",
+        "encoding": "onehot_in_fold",
+        "n_groups": 101,
+        "rmse": 7.0984497588912525,
+        "mae": 4.120640187933618,
+        "r2": 0.17479672688032166
       }
     ]
   },
   "task2": {
     "n_inlet_states": 333,
+    "n_infeasible_min_dose": 252,
     "n_feasible_min_dose": 81,
     "n_near_zero_min_dose": 45,
     "n_requires_coagulant": 36,
@@ -267,7 +339,7 @@
       "r2": 0.9867778104349216
     },
     "coagopt_structure": {
-      "interpretation": "CoagOpt min-dose is a discrete turb_in threshold lookup; pH/conduct inert on grid.",
+      "interpretation": "CoagOpt min-dose is a piecewise inlet-turbidity lookup on the feasible grid; pH/conductivity showed negligible variation on this lattice.",
       "ph_cond_effect_on_turb_floc": {
         "cells_n": 518,
         "max_turb_floc_range_within_cell": 0.0030000000000001137,
@@ -275,14 +347,69 @@
       },
       "lookup_baseline": {
         "n_requires_coagulant": 36,
-        "decision_stump_turb_in_only_accuracy": 1.0,
-        "decision_stump_turb_in_only_macro_f1": 1.0
-      }
+        "n_positive_dose_classes": 3,
+        "single_tree_depth1_in_sample": {
+          "in_sample_accuracy": 0.75,
+          "in_sample_macro_f1": 0.6
+        },
+        "single_tree_depth2_in_sample": {
+          "in_sample_accuracy": 1.0,
+          "in_sample_macro_f1": 1.0
+        },
+        "rf_max_depth1_cv_accuracy": 1.0,
+        "rf_max_depth1_cv_macro_f1": 1.0,
+        "note": "A depth-1 tree has two leaves and cannot represent three positive-dose classes. Perfect recovery of the 36-state table needs two turbidity cuts."
+      },
+      "n_inlets": 333,
+      "n_feasible": 81
     },
     "stimela_structure": {
       "n_rows": 1620,
       "n_unique_coag_dos": 6,
-      "closed_form": "turb_flocc = turb_in * k(coag_dos); k has 6 discrete levels",
+      "empirical_scaling": "T_floc \u2248 T_in \u00d7 k(d) with six observed k values (in-sample means)",
+      "k_by_dose": [
+        {
+          "coag_dos": 0.01,
+          "mean_ratio": 0.1046316466093234,
+          "std_ratio": 2.2750455085067494e-05,
+          "n": 270
+        },
+        {
+          "coag_dos": 0.02,
+          "mean_ratio": 0.0998500081526537,
+          "std_ratio": 4.266196767374042e-06,
+          "n": 270
+        },
+        {
+          "coag_dos": 0.03,
+          "mean_ratio": 0.0956202218382839,
+          "std_ratio": 4.835742872939099e-06,
+          "n": 270
+        },
+        {
+          "coag_dos": 0.04,
+          "mean_ratio": 0.09185010629640318,
+          "std_ratio": 8.953188746873508e-06,
+          "n": 270
+        },
+        {
+          "coag_dos": 0.05,
+          "mean_ratio": 0.0884675368327773,
+          "std_ratio": 6.747189824095162e-06,
+          "n": 270
+        },
+        {
+          "coag_dos": 0.06,
+          "mean_ratio": 0.08541718328546731,
+          "std_ratio": 8.832450868803283e-06,
+          "n": 270
+        }
+      ],
+      "Tin_times_k_in_sample": {
+        "rmse": 0.00017542738363427547,
+        "mae": 0.00011537694924045863,
+        "r2": 0.9999999980913464
+      },
       "max_std_ratio_within_dose": 2.2750455085067494e-05,
       "correlations_with_turb_flocc": {
         "turb_in": 0.9955672333696258,
@@ -293,13 +420,13 @@
       },
       "ml_audit_si_only": {
         "rf_5feat": {
-          "rmse": 0.10261633268878144,
-          "mae": 0.05664954551146184,
+          "rmse": 0.1026163326887814,
+          "mae": 0.05664954551146183,
           "r2": 0.9993469216140389
         },
         "rf_2feat": {
-          "rmse": 0.06993000171492542,
-          "mae": 0.03686928212705948,
+          "rmse": 0.06993000171492539,
+          "mae": 0.03686928212705947,
           "r2": 0.9996967090796113
         },
         "plsr_2feat_linear": {
@@ -307,7 +434,7 @@
           "mae": 0.20976724718214085,
           "r2": 0.9951882785093863
         },
-        "note": "High R\u00b2 reflects closed-form simulation, not learnable multivariate process."
+        "note": "RF 0.9997 is a two-input forest, not the empirical T_in \u00d7 k(d) residual."
       }
     },
     "task2_main_claim": "NAIADES coagulation tables are structural benchmarks (lookup / closed-form); do not report CoagOpt RF classifier or Stimela high R\u00b2 as ML contributions."
@@ -345,7 +472,10 @@
         "r2": 0.03833070842417163,
         "rmse_train_median_baseline": 0.45500746935679204,
         "mae_train_median_baseline": 0.4283513097072419,
-        "rmse_improvement_vs_median": 0.09947758452589717
+        "rmse_improvement_vs_median": 0.09947758452589717,
+        "rmse_train_mean_baseline": 0.42761954304410754,
+        "mae_train_mean_baseline": 0.3695265378349158,
+        "note": "R\u00b2 uses the evaluation-set mean; RMSE gain is versus the training median."
       },
       {
         "protocol": "train_normal",
@@ -357,7 +487,10 @@
         "r2": -0.286453669152553,
         "rmse_train_median_baseline": 0.45163567577277347,
         "mae_train_median_baseline": 0.26081846351105886,
-        "rmse_improvement_vs_median": 0.02681975807999004
+        "rmse_improvement_vs_median": 0.02681975807999004,
+        "rmse_train_mean_baseline": 0.38948311180082174,
+        "mae_train_mean_baseline": 0.3179141623272953,
+        "note": "R\u00b2 uses the evaluation-set mean; RMSE gain is versus the training median."
       }
     ]
   }

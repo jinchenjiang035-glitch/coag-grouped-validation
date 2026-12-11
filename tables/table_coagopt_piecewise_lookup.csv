@@ -1,0 +1,10 @@
+turb_in,min_dose,n_inlet_states,dose_band
+1.0,0.002,9,near_zero
+1.5,0.002,9,near_zero
+2.0,0.002,9,near_zero
+2.5,0.002,9,near_zero
+3.0,0.002,9,near_zero
+3.5,0.08,9,grid_positive
+4.0,0.4286,9,grid_positive
+4.5,0.4286,9,grid_positive
+5.0,1.5,9,grid_positive

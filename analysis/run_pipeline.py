@@ -33,7 +33,8 @@ from sklearn.metrics import (
 )
 from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import GroupKFold, KFold, LeaveOneGroupOut, StratifiedKFold
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 
 # Allow running as script from repo root or analysis folder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -175,6 +176,127 @@ def _leave_one_group_cv_predictions(model_factory, X, y, groups):
     return y_pred
 
 
+def _pls_fold_predict(X_tr, y_tr, X_te, n_components: int = 8):
+    """Scale on the training fold only; coagulant type must already be excluded."""
+    scaler = StandardScaler()
+    X_tr_s = scaler.fit_transform(X_tr)
+    X_te_s = scaler.transform(X_te)
+    n_comp = max(1, min(n_components, X_tr_s.shape[1], X_tr_s.shape[0] - 1))
+    pls = PLSRegression(n_components=n_comp)
+    pls.fit(X_tr_s, y_tr)
+    return pls.predict(X_te_s).ravel()
+
+
+def _cv_pls_predictions(X, y, n_folds=N_FOLDS, n_components: int = 8):
+    kf = KFold(n_splits=n_folds, shuffle=True, random_state=RANDOM_STATE)
+    y_pred = np.zeros_like(y, dtype=float)
+    for train_idx, test_idx in kf.split(X):
+        y_pred[test_idx] = _pls_fold_predict(
+            X[train_idx], y[train_idx], X[test_idx], n_components=n_components
+        )
+    return y_pred
+
+
+NUMERIC_FEATURE_COLS = [
+    "turbidity_ntu",
+    "ph",
+    "doc_mg_l",
+    "toc_in_mg_l",
+    "uv254_in",
+    "alkalinity_mg_caco3",
+    "dose_mmol_l",
+    "settle_time_min",
+]
+
+
+def _onehot_fold_xy(X_num, codes, train_idx, test_idx):
+    """Fit one-hot on training codes only; unseen test codes become all-zero."""
+    enc = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+    codes = np.asarray(codes).reshape(-1, 1)
+    tr_oh = enc.fit_transform(codes[train_idx])
+    te_oh = enc.transform(codes[test_idx])
+    X_tr = np.hstack([np.asarray(X_num)[train_idx], tr_oh])
+    X_te = np.hstack([np.asarray(X_num)[test_idx], te_oh])
+    return X_tr, X_te, enc
+
+
+def _cv_predictions_onehot(model_factory, X_num, codes, y, n_folds=N_FOLDS):
+    kf = KFold(n_splits=n_folds, shuffle=True, random_state=RANDOM_STATE)
+    y_pred = np.zeros_like(y, dtype=float)
+    X_num = np.asarray(X_num)
+    y = np.asarray(y, dtype=float)
+    for train_idx, test_idx in kf.split(X_num):
+        X_tr, X_te, _ = _onehot_fold_xy(X_num, codes, train_idx, test_idx)
+        model = model_factory()
+        model.fit(X_tr, y[train_idx])
+        y_pred[test_idx] = np.ravel(model.predict(X_te))
+    return y_pred
+
+
+def _leave_one_group_cv_onehot(model_factory, X_num, codes, y, groups):
+    groups = np.asarray(groups)
+    logo = LeaveOneGroupOut()
+    y_pred = np.zeros_like(y, dtype=float)
+    X_num = np.asarray(X_num)
+    y = np.asarray(y, dtype=float)
+    for train_idx, test_idx in logo.split(X_num, y, groups):
+        X_tr, X_te, _ = _onehot_fold_xy(X_num, codes, train_idx, test_idx)
+        model = model_factory()
+        model.fit(X_tr, y[train_idx])
+        y_pred[test_idx] = np.ravel(model.predict(X_te))
+    return y_pred
+
+
+def _cv_pls_onehot(X_num, codes, y, n_folds=N_FOLDS, n_components: int = 8):
+    kf = KFold(n_splits=n_folds, shuffle=True, random_state=RANDOM_STATE)
+    y_pred = np.zeros_like(y, dtype=float)
+    X_num = np.asarray(X_num)
+    y = np.asarray(y, dtype=float)
+    for train_idx, test_idx in kf.split(X_num):
+        X_tr, X_te, _ = _onehot_fold_xy(X_num, codes, train_idx, test_idx)
+        y_pred[test_idx] = _pls_fold_predict(
+            X_tr, y[train_idx], X_te, n_components=n_components
+        )
+    return y_pred
+
+
+def _leave_one_group_pls_onehot(X_num, codes, y, groups, n_components: int = 8):
+    groups = np.asarray(groups)
+    logo = LeaveOneGroupOut()
+    y_pred = np.zeros_like(y, dtype=float)
+    X_num = np.asarray(X_num)
+    y = np.asarray(y, dtype=float)
+    for train_idx, test_idx in logo.split(X_num, y, groups):
+        X_tr, X_te, _ = _onehot_fold_xy(X_num, codes, train_idx, test_idx)
+        y_pred[test_idx] = _pls_fold_predict(
+            X_tr, y[train_idx], X_te, n_components=n_components
+        )
+    return y_pred
+
+
+def _leave_one_group_mean_baseline(y, groups):
+    """Fold-specific training-mean dummy (held-out group excluded)."""
+    y = np.asarray(y, dtype=float)
+    groups = np.asarray(groups)
+    y_pred = np.zeros_like(y, dtype=float)
+    logo = LeaveOneGroupOut()
+    for train_idx, test_idx in logo.split(y, y, groups):
+        y_pred[test_idx] = float(np.mean(y[train_idx]))
+    return y_pred
+
+
+def _leave_one_group_pls_predictions(X, y, groups, n_components: int = 8):
+    """LOGO PLS with a scaler fit on the training fold only."""
+    groups = np.asarray(groups)
+    logo = LeaveOneGroupOut()
+    y_pred = np.zeros_like(y, dtype=float)
+    for train_idx, test_idx in logo.split(X, y, groups):
+        y_pred[test_idx] = _pls_fold_predict(
+            X[train_idx], y[train_idx], X[test_idx], n_components=n_components
+        )
+    return y_pred
+
+
 def _water_group_id(ed_model: pd.DataFrame, cols: list[str], prec: dict[str, int]) -> pd.Series:
     parts = []
     for c in cols:
@@ -262,7 +384,9 @@ def task1_edwards_forward(ed: pd.DataFrame, *, skip_shap: bool = False) -> dict:
         "settle_time_min",
     ]:
         ed_model[col] = ed_model[col].fillna(ed_model[col].median())
-    X = ed_model[feature_cols].values
+    X_int = ed_model[feature_cols].values
+    X_num = ed_model[NUMERIC_FEATURE_COLS].values
+    codes = ed_model["coagulant_code"].to_numpy()
     y = ed_model["settled_turbidity_ntu"].values
     primary_model = "RandomForest"
 
@@ -293,57 +417,128 @@ def task1_edwards_forward(ed: pd.DataFrame, *, skip_shap: bool = False) -> dict:
     for split_name, g_series in water_groups.items():
         g = g_series.values
         if split_name == "random_5fold":
-            y_hat = _cv_predictions(rf_factory, X, y)
+            y_hat = _cv_predictions_onehot(rf_factory, X_num, codes, y)
         else:
-            y_hat = _leave_one_group_cv_predictions(rf_factory, X, y, g)
+            y_hat = _leave_one_group_cv_onehot(rf_factory, X_num, codes, y, g)
         preds[split_name] = y_hat
         cv_rows.append(
             {
                 "cv_protocol": split_name,
                 "model": "RandomForest",
+                "encoding": "onehot_in_fold",
                 "n_groups": int(pd.Series(g).nunique()),
                 **_metrics(y, y_hat),
             }
         )
 
+    g_primary = water_groups[EDWARDS_PRIMARY_CV_PROTOCOL].values
+
+    y_hat_int_rand = _cv_predictions(rf_factory, X_int, y)
+    cv_rows.append(
+        {
+            "cv_protocol": "random_5fold",
+            "model": "RandomForest",
+            "encoding": "integer_code",
+            "n_groups": int(len(ed_model)),
+            **_metrics(y, y_hat_int_rand),
+        }
+    )
+    y_hat_int_logo = _leave_one_group_cv_predictions(rf_factory, X_int, y, g_primary)
+    cv_rows.append(
+        {
+            "cv_protocol": EDWARDS_PRIMARY_CV_PROTOCOL,
+            "model": "RandomForest",
+            "encoding": "integer_code",
+            "n_groups": int(pd.Series(g_primary).nunique()),
+            **_metrics(y, y_hat_int_logo),
+        }
+    )
+
     for name, factory in [("LightGBM", lgbm_factory)]:
-        y_hat = _cv_predictions(factory, X, y)
+        y_hat = _cv_predictions_onehot(factory, X_num, codes, y)
         preds[name] = y_hat
         cv_rows.append(
             {
                 "cv_protocol": "random_5fold",
                 "model": name,
+                "encoding": "onehot_in_fold",
                 "n_groups": int(len(ed_model)),
                 **_metrics(y, y_hat),
             }
         )
+        y_hat_logo = _leave_one_group_cv_onehot(factory, X_num, codes, y, g_primary)
+        cv_rows.append(
+            {
+                "cv_protocol": EDWARDS_PRIMARY_CV_PROTOCOL,
+                "model": name,
+                "encoding": "onehot_in_fold",
+                "n_groups": int(pd.Series(g_primary).nunique()),
+                **_metrics(y, y_hat_logo),
+            }
+        )
 
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
+    pls_cols = [c for c in feature_cols if c != "coagulant_code"]
+    X_pls = ed_model[pls_cols].values
 
-    def pls_factory():
-        return PLSRegression(n_components=min(8, X.shape[1] - 1))
-
-    y_hat_pls = _cv_predictions(pls_factory, X_scaled, y)
+    y_hat_pls = _cv_pls_predictions(X_pls, y)
     cv_rows.append(
         {
             "cv_protocol": "random_5fold",
             "model": "PLSR",
+            "encoding": "continuous_only",
             "n_groups": int(len(ed_model)),
             **_metrics(y, y_hat_pls),
+        }
+    )
+    y_hat_pls_logo = _leave_one_group_pls_predictions(X_pls, y, g_primary)
+    cv_rows.append(
+        {
+            "cv_protocol": EDWARDS_PRIMARY_CV_PROTOCOL,
+            "model": "PLSR",
+            "encoding": "continuous_only",
+            "n_groups": int(pd.Series(g_primary).nunique()),
+            **_metrics(y, y_hat_pls_logo),
+        }
+    )
+    y_hat_pls_oh = _cv_pls_onehot(X_num, codes, y)
+    cv_rows.append(
+        {
+            "cv_protocol": "random_5fold",
+            "model": "PLSR",
+            "encoding": "onehot_in_fold",
+            "n_groups": int(len(ed_model)),
+            **_metrics(y, y_hat_pls_oh),
+        }
+    )
+    y_hat_pls_oh_logo = _leave_one_group_pls_onehot(X_num, codes, y, g_primary)
+    cv_rows.append(
+        {
+            "cv_protocol": EDWARDS_PRIMARY_CV_PROTOCOL,
+            "model": "PLSR",
+            "encoding": "onehot_in_fold",
+            "n_groups": int(pd.Series(g_primary).nunique()),
+            **_metrics(y, y_hat_pls_oh_logo),
         }
     )
 
     metrics_df = pd.DataFrame(cv_rows)
     metrics_df.to_csv(TABLES_DIR / "table3_edwards_cv_metrics.csv", index=False)
 
-    # Main parity: primary protocol (6-col source water, leave-one-group-out)
+    # Main parity: primary protocol with in-fold one-hot coagulant type
     loo_key = EDWARDS_PRIMARY_CV_PROTOCOL
     y_par = preds[loo_key]
     m_loo = _metrics(y, y_par)
-    y_base = np.full_like(y, float(np.mean(y)))
+    y_base = _leave_one_group_mean_baseline(y, g_primary)
     m_base = _metrics(y, y_base)
+    y_global = np.full_like(y, float(np.mean(y)), dtype=float)
+    m_global = _metrics(y, y_global)
     n_g = int(water_groups[loo_key].nunique())
+    pd.DataFrame(
+        [
+            {"baseline": "fold_training_mean", **m_base},
+            {"baseline": "global_outcome_mean", **m_global},
+        ]
+    ).to_csv(TABLES_DIR / "si_edwards_logo_mean_baselines.csv", index=False)
 
     # Feature ablation under primary LOGO (defend R² vs raw turbidity-only baseline)
     g_primary = water_groups[EDWARDS_PRIMARY_CV_PROTOCOL].values
@@ -460,54 +655,17 @@ def task1_edwards_forward(ed: pd.DataFrame, *, skip_shap: bool = False) -> dict:
         ["point", "ci_low", "ci_high"]
     ].to_dict(orient="index")
 
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4.5))
-    ax = axes[0]
-    ax.scatter(y, y_par, alpha=0.35, s=12, c="#2563eb", edgecolors="none")
-    lims = [min(y.min(), y_par.min()), max(y.max(), y_par.max())]
-    ax.plot(lims, lims, "k--", lw=1)
-    ax.set_xlabel("Observed settled turbidity (NTU)")
-    ax.set_ylabel("Predicted settled turbidity (NTU)")
-    n_jars = len(y)
-    ax.set_title(
-        f"(a) LOGO parity ({n_jars:,} jars from {n_g} source waters, R²={m_loo['r2']:.3f})"
-    )
-    ax.set_aspect("equal", adjustable="box")
+    from plot_fig4_edwards import plot_edwards_fig4
 
-    axb = axes[1]
-    axb.hist(gdf["mae"], bins=20, color="#2563eb", edgecolor="white", alpha=0.85)
-    axb.axvline(2.0, color="#dc2626", ls="--", lw=1)
-    axb.axvline(5.0, color="#991b1b", ls=":", lw=1)
-    ymax = axb.get_ylim()[1]
-    axb.text(2.05, ymax * 0.92, "2 NTU", color="#dc2626", fontsize=7, va="top")
-    axb.text(5.05, ymax * 0.82, "5 NTU", color="#991b1b", fontsize=7, va="top")
-    n_lt2 = int(boot_counts["n_groups_mae_lt_2_ntu"])
-    n_gt5 = int((mae_s > 5).sum())
-    axb.set_xlabel("Per-source-water MAE (NTU)")
-    axb.set_ylabel("Count")
-    axb.set_title(f"(b) LOGO error by source (median {mae_s.median():.2f} NTU)")
-    axb.text(
-        0.03,
-        0.97,
-        f"{n_lt2}/{len(gdf)} MAE<2 NTU\n{n_gt5}/{len(gdf)} MAE>5 NTU",
-        transform=axb.transAxes,
-        ha="left",
-        va="top",
-        fontsize=8,
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.85),
+    plot_edwards_fig4(
+        y,
+        y_par,
+        water_groups[loo_key],
+        m_loo,
+        m_base,
+        _metrics(y, preds["random_5fold"])["r2"],
+        FIGURES_DIR / "fig2_edwards_parity.png",
     )
-    rmse_gain = 1.0 - m_loo["rmse"] / m_base["rmse"]
-    fig.text(
-        0.5,
-        -0.02,
-        f"Global-mean baseline RMSE={m_base['rmse']:.2f} NTU → model {m_loo['rmse']:.2f} "
-        f"({rmse_gain*100:.0f}% ↓); random 5-fold R²={_metrics(y, preds['random_5fold'])['r2']:.3f} (SI)",
-        ha="center",
-        fontsize=7,
-        color="gray",
-    )
-    fig.tight_layout()
-    save_manuscript_figure(fig, FIGURES_DIR / "fig2_edwards_parity.png")
-    plt.close(fig)
 
     results = {
         r["model"]: {k: r[k] for k in ("rmse", "mae", "r2") if k in r}
@@ -516,62 +674,33 @@ def task1_edwards_forward(ed: pd.DataFrame, *, skip_shap: bool = False) -> dict:
     }
 
     if not skip_shap:
-        # SHAP on full-data primary model (RandomForest); in-sample interpretation only
+        # SHAP on full-data one-hot RF (in-sample only; dummy indicators, not LOGO)
+        enc_all = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+        oh_all = enc_all.fit_transform(np.asarray(codes).reshape(-1, 1))
+        X_shap = np.hstack([X_num, oh_all])
+        dummy_names = [f"Coagulant code {int(c)}" for c in enc_all.categories_[0]]
+        shap_names = labelled_features(NUMERIC_FEATURE_COLS) + dummy_names
         model = rf_factory()
-        model.fit(X, y)
+        model.fit(X_shap, y)
         explainer = shap.TreeExplainer(model)
-        sample_n = min(800, len(X))
+        sample_n = min(800, len(X_shap))
         rng = np.random.default_rng(RANDOM_STATE)
-        idx = rng.choice(len(X), size=sample_n, replace=False)
-        shap_values = explainer.shap_values(X[idx])
+        idx = rng.choice(len(X_shap), size=sample_n, replace=False)
+        shap_values = explainer.shap_values(X_shap[idx])
+        from plot_figS2_shap import plot_shap_summary
 
-        shap_names = labelled_features(feature_cols)
-        shap_display = ed_model.iloc[idx][feature_cols].copy()
-        shap_display.columns = shap_names
-        plt.figure(figsize=(8, 5))
-        shap.summary_plot(
-            shap_values,
-            shap_display,
-            feature_names=shap_names,
-            show=False,
-            max_display=10,
+        plot_shap_summary(
+            shap_values, X_shap[idx], shap_names, FIGURES_DIR / "fig3_shap_summary.png"
         )
-        plt.tight_layout()
-        save_manuscript_figure(plt.gcf(), FIGURES_DIR / "fig3_shap_summary.png")
-        plt.close()
 
-        base_val = float(np.asarray(explainer.expected_value).ravel()[0])
-        residual = np.abs(y - preds["random_5fold"])
-        for tag, row_i in [
-            ("median_residual", int(np.argsort(residual)[len(residual) // 2])),
-            ("high_residual", int(np.argsort(residual)[int(0.9 * len(residual))])),
-        ]:
-            sv = explainer.shap_values(X[[row_i]])
-            if isinstance(sv, list):
-                sv = sv[0]
-            sv = np.asarray(sv).reshape(-1)
-            plt.figure(figsize=(7, 4))
-            shap.waterfall_plot(
-                shap.Explanation(
-                    values=sv,
-                    base_values=base_val,
-                    data=X[row_i],
-                    feature_names=shap_names,
-                ),
-                show=False,
-            )
-            plt.tight_layout()
-            save_manuscript_figure(
-                plt.gcf(),
-                FIGURES_DIR / f"fig3_shap_waterfall_{tag}.png",
-                also_pdf=False,
-            )
-            plt.close()
-
-    grouped = metrics_df[metrics_df["model"] == "RandomForest"].set_index("cv_protocol")
-    primary_row = grouped.loc[EDWARDS_PRIMARY_CV_PROTOCOL].to_dict()
-    primary_row["global_mean_baseline"] = m_base
-    primary_row["rmse_reduction_vs_baseline"] = float(
+    rf_primary = metrics_df[
+        (metrics_df["model"] == "RandomForest")
+        & (metrics_df["encoding"] == "onehot_in_fold")
+    ].set_index("cv_protocol")
+    primary_row = rf_primary.loc[EDWARDS_PRIMARY_CV_PROTOCOL].to_dict()
+    primary_row["fold_training_mean_baseline"] = m_base
+    primary_row["global_outcome_mean_reference"] = m_global
+    primary_row["rmse_reduction_vs_training_mean"] = float(
         1.0 - primary_row["rmse"] / m_base["rmse"]
     )
     primary_row["logo_error_distribution"] = logo_distribution
@@ -588,8 +717,9 @@ def task1_edwards_forward(ed: pd.DataFrame, *, skip_shap: bool = False) -> dict:
         "target_column": "settled_turbidity_ntu (XLS col 21, NTU)",
         "primary_model": primary_model,
         "primary_cv_rf": primary_row,
-        "random_5fold_rf_si": grouped.loc["random_5fold"].to_dict(),
-        "si_water_plus_coagulant_rf": grouped.loc[EDWARDS_SI_CV_PROTOCOL].to_dict(),
+        "random_5fold_rf_si": rf_primary.loc["random_5fold"].to_dict(),
+        "si_water_plus_coagulant_rf": rf_primary.loc[EDWARDS_SI_CV_PROTOCOL].to_dict(),
+        "coagulant_encoding_primary": "onehot_in_fold",
         "grouped_cv_all_protocols": metrics_df.to_dict(orient="records"),
     }
     with open(OUTPUT_ROOT / "task1_edwards.json", "w", encoding="utf-8") as f:
@@ -621,7 +751,7 @@ def task2_min_dose(co: pd.DataFrame) -> dict:
     )
     conduct_levels = sorted(opt["conduct"].unique())
     fig, axes = plt.subplots(
-        1, len(conduct_levels), figsize=(10, 3.6), sharey=True, sharex=True
+        1, len(conduct_levels), figsize=(10, 3.8), sharey=True, sharex=True
     )
     if len(conduct_levels) == 1:
         axes = [axes]
@@ -655,10 +785,10 @@ def task2_min_dose(co: pd.DataFrame) -> dict:
                         linewidths=1.15,
                         zorder=2 + z,
                     )
-        ax.set_title(rf"Conductivity = {cond:g} mS m$^{{-1}}$", fontsize=9)
-        ax.set_xlabel("Inlet turbidity (simulation units)")
+        ax.set_title(rf"Conductivity = {cond:g} mS m$^{{-1}}$", fontsize=9, pad=8)
+        ax.set_xlabel("Inlet turbidity (NTU)")
         ax.grid(True, alpha=0.25, lw=0.5)
-    axes[0].set_ylabel("Minimum coagulant dose (simulation units)")
+    axes[0].set_ylabel("Minimum coagulant dose (published grid units)")
     from matplotlib.lines import Line2D
 
     legend_handles = [
@@ -682,11 +812,12 @@ def task2_min_dose(co: pd.DataFrame) -> dict:
         fontsize=8,
         title_fontsize=8,
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.02),
+        bbox_to_anchor=(0.5, 1.18),
         ncol=3,
         frameon=False,
     )
     fig.tight_layout()
+    fig.subplots_adjust(top=0.78)
     save_manuscript_figure(fig, FIGURES_DIR / "fig4_coagopt_min_dose_vs_turbidity.png")
     plt.close(fig)
 
@@ -696,7 +827,7 @@ def task2_min_dose(co: pd.DataFrame) -> dict:
     ax.bar(range(len(levels)), dose_levels.values, color="#059669", edgecolor="white")
     ax.set_xticks(range(len(levels)))
     ax.set_xticklabels([f"{v:.4g}" for v in levels], rotation=45, ha="right")
-    ax.set_xlabel("Minimum coagulant dose (simulation units)")
+    ax.set_xlabel("Minimum coagulant dose (published grid units)")
     ax.set_ylabel("Count of inlet states")
     ax.set_title(f"CoagOpt min-dose levels (n = {n_feasible} feasible states)")
     fig.tight_layout()
@@ -804,6 +935,7 @@ def task2_min_dose(co: pd.DataFrame) -> dict:
 
     summary = {
         "n_inlet_states": n_inlets,
+        "n_infeasible_min_dose": int(n_inlets - n_feasible),
         "n_feasible_min_dose": n_feasible,
         "n_near_zero_min_dose": int((opt["min_dose"] < 0.01).sum()),
         "n_requires_coagulant": int(opt["requires_coagulant"].sum()),
@@ -829,15 +961,24 @@ def task2_min_dose(co: pd.DataFrame) -> dict:
 
 
 def task2_coagopt_structure(co: pd.DataFrame, opt: pd.DataFrame) -> dict:
-    """Document CoagulationOptimization as discrete turb_in → min_dose lookup."""
+    """Document CoagulationOptimization as a piecewise turb_in → min_dose lookup."""
     turb_dose = (
         opt.groupby("turb_in")["min_dose"]
-        .agg(min_dose_min="min", min_dose_max="max", n_unique="nunique")
+        .agg(min_dose_min="min", min_dose_max="max", n_unique="nunique", n="count")
         .reset_index()
     )
     turb_dose.to_csv(TABLES_DIR / "table_task2_coagopt_turb_lookup.csv", index=False)
 
-    # pH × conduct effect on Turb_FLOC at fixed (turb_in, dose): max range
+    piecewise = (
+        opt.groupby(["turb_in", "min_dose"], as_index=False)
+        .size()
+        .rename(columns={"size": "n_inlet_states"})
+    )
+    piecewise["dose_band"] = np.where(
+        piecewise["min_dose"] < 0.01, "near_zero", "grid_positive"
+    )
+    piecewise.to_csv(TABLES_DIR / "table_coagopt_piecewise_lookup.csv", index=False)
+
     co2 = co.copy()
     co2["cell"] = (
         co2["turb_in"].round(4).astype(str)
@@ -857,26 +998,67 @@ def task2_coagopt_structure(co: pd.DataFrame, opt: pd.DataFrame) -> dict:
     req = opt[opt["requires_coagulant"]].copy()
     y_cls = req["min_dose_class"].astype(str).values
     X_turb = req[["turb_in"]].values
-    stump = RandomForestClassifier(max_depth=1, random_state=RANDOM_STATE)
-    stump_pred = _cv_class_predictions(
+    n_pos_classes = int(pd.Series(y_cls).nunique())
+
+    def _fit_acc(factory, X, y):
+        clf = factory()
+        clf.fit(X, y)
+        pred = clf.predict(X)
+        return {
+            "in_sample_accuracy": float(accuracy_score(y, pred)),
+            "in_sample_macro_f1": float(f1_score(y, pred, average="macro", zero_division=0)),
+        }
+
+    dt1 = _fit_acc(
+        lambda: DecisionTreeClassifier(max_depth=1, random_state=RANDOM_STATE),
+        X_turb,
+        y_cls,
+    )
+    dt2 = _fit_acc(
+        lambda: DecisionTreeClassifier(max_depth=2, random_state=RANDOM_STATE),
+        X_turb,
+        y_cls,
+    )
+    rf_stumps_cv = _cv_class_predictions(
         lambda: RandomForestClassifier(max_depth=1, random_state=RANDOM_STATE),
         X_turb,
         y_cls,
     )
     lookup_baseline = {
         "n_requires_coagulant": int(len(req)),
-        "decision_stump_turb_in_only_accuracy": float(
-            accuracy_score(y_cls, stump_pred)
+        "n_positive_dose_classes": n_pos_classes,
+        "single_tree_depth1_in_sample": dt1,
+        "single_tree_depth2_in_sample": dt2,
+        "rf_max_depth1_cv_accuracy": float(accuracy_score(y_cls, rf_stumps_cv)),
+        "rf_max_depth1_cv_macro_f1": float(
+            f1_score(y_cls, rf_stumps_cv, average="macro", zero_division=0)
         ),
-        "decision_stump_turb_in_only_macro_f1": float(
-            f1_score(y_cls, stump_pred, average="macro", zero_division=0)
+        "note": (
+            "A depth-1 tree has two leaves and cannot represent three positive-dose "
+            "classes. Perfect recovery of the 36-state table needs two turbidity cuts."
         ),
     }
+    pd.DataFrame(
+        [
+            {"estimator": "DecisionTree max_depth=1 (in-sample)", **dt1},
+            {"estimator": "DecisionTree max_depth=2 (in-sample)", **dt2},
+            {
+                "estimator": "RandomForest max_depth=1 (stratified CV)",
+                "in_sample_accuracy": lookup_baseline["rf_max_depth1_cv_accuracy"],
+                "in_sample_macro_f1": lookup_baseline["rf_max_depth1_cv_macro_f1"],
+            },
+        ]
+    ).to_csv(TABLES_DIR / "si_coagopt_stump_vs_piecewise.csv", index=False)
 
     out = {
-        "interpretation": "CoagOpt min-dose is a discrete turb_in threshold lookup; pH/conduct inert on grid.",
+        "interpretation": (
+            "CoagOpt min-dose is a piecewise inlet-turbidity lookup on the feasible "
+            "grid; pH/conductivity showed negligible variation on this lattice."
+        ),
         "ph_cond_effect_on_turb_floc": ph_cond_effect,
         "lookup_baseline": lookup_baseline,
+        "n_inlets": int(co["inlet_key"].nunique()) if "inlet_key" in co.columns else None,
+        "n_feasible": int(len(opt)),
     }
     with open(OUTPUT_ROOT / "task2_coagopt_structure.json", "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
@@ -899,6 +1081,9 @@ def task2_stimela_structure(stim: pd.DataFrame) -> dict:
     ratio_by_dose.to_csv(TABLES_DIR / "table_stimela_ratio_by_coag_dos.csv", index=False)
 
     y = d["turb_flocc"].values
+    k_map = d.groupby("coag_dos")["removal_ratio"].mean()
+    y_hat_k = d["turb_in"].to_numpy() * d["coag_dos"].map(k_map).to_numpy()
+    met_k = _metrics(y, y_hat_k)
     X5 = d[feature_cols].values
     X2 = d[["turb_in", "coag_dos"]].values
 
@@ -920,6 +1105,10 @@ def task2_stimela_structure(stim: pd.DataFrame) -> dict:
         for c in ["turb_in", "ph", "conduct", "coag_dos", "cl_dosage"]
     }
     audit_rows = [
+        {
+            "check": "empirical_Tin_times_mean_k_d_in_sample",
+            **met_k,
+        },
         {"check": "RF_5_features_random_cv", **met5},
         {"check": "RF_turb_in_coag_dos_only_random_cv", **met2},
         {"check": "PLSR_turb_in_coag_dos_linear_cv", **met_pls},
@@ -928,32 +1117,23 @@ def task2_stimela_structure(stim: pd.DataFrame) -> dict:
         TABLES_DIR / "si_stimela_ml_vs_closed_form.csv", index=False
     )
 
-    fig, ax = plt.subplots(figsize=(6, 4))
-    ax.errorbar(
-        ratio_by_dose["coag_dos"],
-        ratio_by_dose["mean_ratio"],
-        yerr=ratio_by_dose["std_ratio"].fillna(0),
-        fmt="o-",
-        capsize=3,
-    )
-    ax.set_xlabel(r"Coagulant dose (mmol L$^{-1}$)")
-    ax.set_ylabel("Flocculated / inlet turbidity ratio (-)")
-    ax.set_title("Stimela high turbidity: dose-dependent removal ratio")
-    fig.tight_layout()
-    save_manuscript_figure(fig, FIGURES_DIR / "fig5_stimela_ratio_by_dose.png")
-    plt.close(fig)
+    from plot_fig3_stimela import plot_stimela_fig3
+
+    plot_stimela_fig3(d, FIGURES_DIR / "fig5_stimela_ratio_by_dose.png")
 
     summary = {
         "n_rows": int(len(d)),
         "n_unique_coag_dos": int(d["coag_dos"].nunique()),
-        "closed_form": "turb_flocc = turb_in * k(coag_dos); k has 6 discrete levels",
+        "empirical_scaling": "T_floc ≈ T_in × k(d) with six observed k values (in-sample means)",
+        "k_by_dose": ratio_by_dose.to_dict(orient="records"),
+        "Tin_times_k_in_sample": met_k,
         "max_std_ratio_within_dose": float(ratio_by_dose["std_ratio"].max()),
         "correlations_with_turb_flocc": corrs,
         "ml_audit_si_only": {
             "rf_5feat": met5,
             "rf_2feat": met2,
             "plsr_2feat_linear": met_pls,
-            "note": "High R² reflects closed-form simulation, not learnable multivariate process.",
+            "note": "RF 0.9997 is a two-input forest, not the empirical T_in × k(d) residual.",
         },
     }
     with open(OUTPUT_ROOT / "task2_stimela_structure.json", "w", encoding="utf-8") as f:
@@ -1006,9 +1186,12 @@ def task3_replica(allr: pd.DataFrame) -> dict:
         pred = m.predict(test[feats])
         y_te = test["coagulantDosage"].values
         train_median = float(train["coagulantDosage"].median())
+        train_mean = float(train["coagulantDosage"].mean())
         pred_base = np.full(len(y_te), train_median)
+        pred_mean = np.full(len(y_te), train_mean)
         met_model = _metrics(y_te, pred)
         met_base = _metrics(y_te, pred_base)
+        met_mean = _metrics(y_te, pred_mean)
         scenario_results.append(
             {
                 "protocol": "train_normal",
@@ -1021,6 +1204,9 @@ def task3_replica(allr: pd.DataFrame) -> dict:
                 "rmse_improvement_vs_median": float(
                     1.0 - met_model["rmse"] / met_base["rmse"]
                 ),
+                "rmse_train_mean_baseline": met_mean["rmse"],
+                "mae_train_mean_baseline": met_mean["mae"],
+                "note": "R² uses the evaluation-set mean; RMSE gain is versus the training median.",
             }
         )
     scenario_df = pd.DataFrame(scenario_results)
@@ -1044,37 +1230,43 @@ def task3_replica(allr: pd.DataFrame) -> dict:
         intra_normal = None
 
     # Protocol B: leave-one-group-out
-    logo_rows = []
-    for g in df["group"].unique():
-        te = df[df["group"] == g]
-        tr = df[df["group"] != g]
-        if len(te) < 20:
-            continue
-        m = RandomForestRegressor(200, random_state=RANDOM_STATE, n_jobs=-1)
-        m.fit(tr[feats], tr["coagulantDosage"])
-        pred = m.predict(te[feats])
-        y_true = te["coagulantDosage"].values
-        train_median = float(tr["coagulantDosage"].median())
-        mae_base = float(
-            mean_absolute_error(y_true, np.full(len(y_true), train_median))
-        )
-        mae_model = float(mean_absolute_error(y_true, pred))
-        skill = (
-            float(1.0 - mae_model / mae_base) if mae_base > 1e-12 else float("nan")
-        )
-        row = {
-            "group": g,
-            "scenario": te["scenario"].iloc[0],
-            "n_test": len(te),
-            "test_dose_n_unique": int(te["coagulantDosage"].nunique()),
-            "mae": mae_model,
-            "mae_baseline_median": mae_base,
-            "skill_vs_median": skill,
-            **_metrics(y_true, pred),
-        }
-        logo_rows.append(row)
-    logo_df = pd.DataFrame(logo_rows)
-    logo_df.to_csv(TABLES_DIR / "table_replica_logo_by_sheet.csv", index=False)
+    skip_logo = os.environ.get("SKIP_REPLICA_LOGO", "0") == "1"
+    existing_logo = TABLES_DIR / "table_replica_logo_by_sheet.csv"
+    if skip_logo and existing_logo.is_file():
+        logo_df = pd.read_csv(existing_logo)
+        print("SKIP_REPLICA_LOGO=1: reused", existing_logo)
+    else:
+        logo_rows = []
+        for g in df["group"].unique():
+            te = df[df["group"] == g]
+            tr = df[df["group"] != g]
+            if len(te) < 20:
+                continue
+            m = RandomForestRegressor(200, random_state=RANDOM_STATE, n_jobs=-1)
+            m.fit(tr[feats], tr["coagulantDosage"])
+            pred = m.predict(te[feats])
+            y_true = te["coagulantDosage"].values
+            train_median = float(tr["coagulantDosage"].median())
+            mae_base = float(
+                mean_absolute_error(y_true, np.full(len(y_true), train_median))
+            )
+            mae_model = float(mean_absolute_error(y_true, pred))
+            skill = (
+                float(1.0 - mae_model / mae_base) if mae_base > 1e-12 else float("nan")
+            )
+            row = {
+                "group": g,
+                "scenario": te["scenario"].iloc[0],
+                "n_test": len(te),
+                "test_dose_n_unique": int(te["coagulantDosage"].nunique()),
+                "mae": mae_model,
+                "mae_baseline_median": mae_base,
+                "skill_vs_median": skill,
+                **_metrics(y_true, pred),
+            }
+            logo_rows.append(row)
+        logo_df = pd.DataFrame(logo_rows)
+        logo_df.to_csv(TABLES_DIR / "table_replica_logo_by_sheet.csv", index=False)
 
     multilevel = logo_df[logo_df["test_dose_n_unique"] > 1].copy()
     multilevel.to_csv(TABLES_DIR / "table_replica_multilevel_sheets.csv", index=False)
@@ -1083,7 +1275,49 @@ def task3_replica(allr: pd.DataFrame) -> dict:
 
     plot_replica_fig6(logo_df, FIGURES_DIR / "fig6_replica_logo_boxplot.png")
 
-    skill_finite = skill_plot["skill_vs_median"].dropna()
+    skill_finite = logo_df["skill_vs_median"].dropna()
+    rb_rows = []
+    n_all = int(logo_df["n_test"].sum())
+    for scen, sub in logo_df.groupby("scenario"):
+        const = sub[sub["test_dose_n_unique"] <= 1]
+        multi = sub[sub["test_dose_n_unique"] > 1]
+        rb_rows.append(
+            {
+                "scenario": scen,
+                "n_sheets": int(len(sub)),
+                "n_constant_sheets": int(len(const)),
+                "n_multilevel_sheets": int(len(multi)),
+                "n_rows": int(sub["n_test"].sum()),
+                "n_constant_rows": int(const["n_test"].sum()),
+                "n_multilevel_rows": int(multi["n_test"].sum()),
+                "largest_sheet": str(sub.loc[sub["n_test"].idxmax(), "group"]),
+                "largest_sheet_rows": int(sub["n_test"].max()),
+                "largest_sheet_share_of_scenario": float(
+                    sub["n_test"].max() / sub["n_test"].sum()
+                ),
+            }
+        )
+    rb_rows.append(
+        {
+            "scenario": "all",
+            "n_sheets": int(len(logo_df)),
+            "n_constant_sheets": int((logo_df["test_dose_n_unique"] <= 1).sum()),
+            "n_multilevel_sheets": int((logo_df["test_dose_n_unique"] > 1).sum()),
+            "n_rows": n_all,
+            "n_constant_rows": int(
+                logo_df.loc[logo_df["test_dose_n_unique"] <= 1, "n_test"].sum()
+            ),
+            "n_multilevel_rows": int(
+                logo_df.loc[logo_df["test_dose_n_unique"] > 1, "n_test"].sum()
+            ),
+            "largest_sheet": "",
+            "largest_sheet_rows": 0,
+            "largest_sheet_share_of_scenario": float("nan"),
+        }
+    )
+    pd.DataFrame(rb_rows).to_csv(
+        TABLES_DIR / "si_replica_sheet_row_balance.csv", index=False
+    )
     multilevel_sorted = multilevel.sort_values("r2", na_position="last")
     examples = pd.concat([multilevel_sorted.head(3), multilevel_sorted.tail(2)])
     examples.to_csv(TABLES_DIR / "table_replica_logo_examples.csv", index=False)
@@ -1214,7 +1448,11 @@ def main() -> None:
                 "benchmark": "NAIADES CoagOpt",
                 "finding": "Inverse label degeneracy",
                 "metric": "near-zero min_dose / requires_coagulant",
-                "value": f"{s2['n_near_zero_min_dose']}/{s2['n_feasible_min_dose']}, stump turb_in F1=1.0",
+                "value": (
+                    f"{s2['n_near_zero_min_dose']}/{s2['n_feasible_min_dose']} near-zero; "
+                    f"{s2['n_infeasible_min_dose']}/{s2['n_inlet_states']} infeasible; "
+                    "piecewise turbidity lookup"
+                ),
             },
             {
                 "benchmark": "NAIADES Stimela high turb",

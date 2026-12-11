@@ -1,0 +1,32 @@
+{
+  "primary_metric_checks": {
+    "table3_rmse": 7.165559879280316,
+    "table3_mae": 3.0775504445122537,
+    "table3_r2": 0.15911970524394092,
+    "json_rmse": 7.165559879280316,
+    "json_r2": 0.15911970524394092,
+    "json_ci_low": -0.37538916019726964,
+    "json_ci_high": 0.37742530607575964,
+    "rmse_matches_json": true,
+    "r2_matches_json": true,
+    "reported_rmse_7_17": true,
+    "reported_r2_0_16": true,
+    "ci_includes_zero": true
+  },
+  "unseen_coagulant": {
+    "n_groups_with_any_unseen_code": 0,
+    "n_jars_with_unseen_code": 0,
+    "n_groups": 101,
+    "n_jars": 1093,
+    "fraction_jars_unseen": 0.0
+  },
+  "replica_duplicates": {
+    "n_rows": 22964,
+    "n_rows_in_exact_duplicate_keys": 15313,
+    "n_extra_copies_beyond_first": 8809,
+    "n_keys_shared_across_sheets": 6103,
+    "n_keys_shared_across_scenarios": 0
+  },
+  "table3_sha256": "270270faf364266c7e79f12d761901e72beb1617a834d9ff0b922b919ad03428",
+  "summary_sha256": "f7a70aefb39931f776df8a52518d0abac1b2a4ed0e61922b9da35ae703f18419"
+}

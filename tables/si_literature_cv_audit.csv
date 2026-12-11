@@ -9,6 +9,6 @@ Meyer et al. EMS spatial CV importance,10.1016/j.envsoft.2017.12.001,2018,method
 NAIADES dataset Zenodo,10.5281/zenodo.7870529,2023,dataset,no,explicit,n/a,n/a,event,other,n/a,yes,yes,Dataset documentation,CC BY 4.0
 Kalhormohammadi Sci Rep ANN coagulant drilling WW,10.1038/s41598-025-15155-w,2025,supervised,yes,explicit,75:15:10,no,none,R2,yes,yes,yes,Methods §Model development,percentage split stated; assignment method not stated; 5-fold CV
 Tochio et al. Water Supply coagulant dosage process,10.2166/ws.2023.219,2023,supervised,yes,explicit,60:20:20,no,none,MSE,yes,yes,yes,Local PDF Coagulant dosage prediction in the water treatment process; Table 5,no random/shuffle in full text
-Fouchal et al. WCSE SHAP coagulant DL,10.1007/s41101-025-00434-4,2025,supervised,yes,explicit,70:30,no,none,R2,yes,yes,yes,WCS&E p.109 (=PDF p.6) Methods,70/30 split; random only in model names (RF); KS/JS on subsets
+Fouchal et al. WCSE SHAP coagulant DL,10.1007/s41101-025-00434-4,2025,supervised,yes,explicit,70:30 (train/validation),no,none,R2,yes,yes,yes,WCS&E p.109 (=PDF p.6) Methods,70/30 training/validation (Methods); random only in model names (RF); KS/JS on subsets
 Sculley ML technical debt (eval culture),10.48550/arXiv.1412.1123,2015,methodology,no,explicit,n/a,n/a,none,other,no,yes,yes,Sec.2,ML evaluation culture (ref [19])
 Edwards 1997 jar test data,,1997,dataset,no,n/a,n/a,n/a,source_water,other,n/a,yes,yes,github paleolimbot edwards97,Jar structure reference

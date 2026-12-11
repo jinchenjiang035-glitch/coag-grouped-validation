@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -11,7 +10,15 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from figure_style import WIDTH_DOUBLE_IN, save_manuscript_figure
+from figure_style import (
+    OKABE_ITO,
+    WIDTH_DOUBLE_IN,
+    add_y_grid,
+    align_panels,
+    apply_rc,
+    panel_label,
+    save_manuscript_figure,
+)
 
 SCENARIO_ORDER = ("normalOperation", "extremeEvents", "accidentalEvents")
 SCENARIO_LABEL = {
@@ -20,18 +27,16 @@ SCENARIO_LABEL = {
     "accidentalEvents": "Accidental",
 }
 SCENARIO_COLOR = {
-    "normalOperation": "#2563eb",
-    "extremeEvents": "#ea580c",
-    "accidentalEvents": "#7c3aed",
+    "normalOperation": OKABE_ITO["blue"],
+    "extremeEvents": OKABE_ITO["vermillion"],
+    "accidentalEvents": OKABE_ITO["reddish_purple"],
 }
 SCENARIO_MARKER = {
     "normalOperation": "o",
     "extremeEvents": "s",
     "accidentalEvents": "D",
 }
-CONSTANT_COLOR = "#9ca3af"
-
-_SKILL_SCRIPTS = Path(__file__).resolve().parents[2] / ".cursor" / "skills" / "nature-figure" / "scripts"
+CONSTANT_COLOR = OKABE_ITO["grey"]
 
 
 def _sheet_label(group: str) -> str:
@@ -39,20 +44,8 @@ def _sheet_label(group: str) -> str:
     return name.replace("_datos", "")
 
 
-def _panel_letter(ax, letter: str) -> None:
-    ax.text(
-        0.0,
-        1.02,
-        f"({letter})",
-        transform=ax.transAxes,
-        fontweight="bold",
-        fontsize=9,
-        va="bottom",
-        ha="left",
-    )
-
-
 def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
+    apply_rc()
     df = logo_df.copy()
     df["constant"] = df["test_dose_n_unique"] <= 1
     rng = np.random.default_rng(42)
@@ -60,7 +53,7 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
     fig, axes = plt.subplots(
         1,
         2,
-        figsize=(WIDTH_DOUBLE_IN, 3.55),
+        figsize=(WIDTH_DOUBLE_IN, 3.15),
         constrained_layout=True,
     )
     ax_a, ax_b = axes
@@ -74,7 +67,7 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
             ax_a.scatter(
                 const["test_dose_n_unique"] + jitter,
                 const["mae"],
-                s=16,
+                s=18,
                 c=CONSTANT_COLOR,
                 marker=SCENARIO_MARKER[scen],
                 alpha=0.55,
@@ -86,10 +79,10 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
             ax_a.scatter(
                 multi["test_dose_n_unique"] + x_off,
                 multi["mae"],
-                s=46,
+                s=36,
                 c=SCENARIO_COLOR[scen],
                 marker=SCENARIO_MARKER[scen],
-                edgecolors="black",
+                edgecolors=OKABE_ITO["black"],
                 linewidths=0.4,
                 zorder=3,
             )
@@ -99,15 +92,16 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
                         _sheet_label(row["group"]),
                         (row["test_dose_n_unique"] + x_off, row["mae"]),
                         textcoords="offset points",
-                        xytext=(-28, 6),
+                        xytext=(8, -12),
                         fontsize=7,
                     )
 
     ax_a.set_xticks([1, 2, 4])
     ax_a.set_xlim(0.6, 4.5)
+    ax_a.minorticks_off()
     ax_a.set_xlabel("Distinct dose levels on held-out sheet")
     ax_a.set_ylabel("Leave-one-sheet-out MAE (controller dose units)")
-    _panel_letter(ax_a, "a")
+    panel_label(ax_a, "a")
 
     const_counts = []
     multi_counts = []
@@ -121,19 +115,27 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
         x,
         multi_counts,
         bottom=const_counts,
-        color="#1f2937",
+        color=OKABE_ITO["black"],
         width=0.62,
         label="Multi-level dose",
     )
     for i, (c, m) in enumerate(zip(const_counts, multi_counts)):
         ax_b.text(i, c / 2 if c else 0.4, str(c), ha="center", va="center", fontsize=7, color="#111827")
         if m:
-            ax_b.text(i, c + m + 0.6, str(m), ha="center", va="bottom", fontsize=7)
+            ax_b.text(i, c + m + 1.4, str(m), ha="center", va="bottom", fontsize=7)
+    tick_labels = []
+    for scen in SCENARIO_ORDER:
+        sub = df[df["scenario"] == scen]
+        n_rows = int(sub["n_test"].sum())
+        n_multi_rows = int(sub.loc[~sub["constant"], "n_test"].sum())
+        tick_labels.append(SCENARIO_LABEL[scen])
     ax_b.set_xticks(x)
-    ax_b.set_xticklabels([SCENARIO_LABEL[s] for s in SCENARIO_ORDER])
+    ax_b.set_xticklabels(tick_labels, fontsize=8)
     ax_b.set_ylabel("Event sheets")
     ax_b.set_ylim(0, max(c + m for c, m in zip(const_counts, multi_counts)) + 6)
-    _panel_letter(ax_b, "b")
+    ax_b.minorticks_off()
+    add_y_grid(ax_b)
+    panel_label(ax_b, "b")
 
     ax_a.legend(
         handles=[
@@ -144,7 +146,7 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
                 marker="o",
                 color="none",
                 markerfacecolor=SCENARIO_COLOR["normalOperation"],
-                markeredgecolor="black",
+                markeredgecolor=OKABE_ITO["black"],
                 markersize=6,
                 label="Normal, multi-level",
             ),
@@ -154,7 +156,7 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
                 marker="s",
                 color="none",
                 markerfacecolor=SCENARIO_COLOR["extremeEvents"],
-                markeredgecolor="black",
+                markeredgecolor=OKABE_ITO["black"],
                 markersize=6,
                 label="Extreme, multi-level",
             ),
@@ -164,7 +166,7 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
                 marker="D",
                 color="none",
                 markerfacecolor=SCENARIO_COLOR["accidentalEvents"],
-                markeredgecolor="black",
+                markeredgecolor=OKABE_ITO["black"],
                 markersize=6,
                 label="Accidental, multi-level",
             ),
@@ -177,7 +179,7 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
     ax_b.legend(
         handles=[
             Patch(facecolor=CONSTANT_COLOR, label="Constant dose"),
-            Patch(facecolor="#1f2937", label="Multi-level dose"),
+            Patch(facecolor=OKABE_ITO["black"], label="Multi-level dose"),
         ],
         loc="upper right",
         fontsize=6.5,
@@ -185,18 +187,6 @@ def plot_replica_fig6(logo_df: pd.DataFrame, out_png: Path) -> None:
         borderpad=0.2,
     )
 
-    if _SKILL_SCRIPTS.is_dir():
-        sys.path.insert(0, str(_SKILL_SCRIPTS))
-        from audit_panel_alignment import require_matplotlib_panel_alignment
-
-        require_matplotlib_panel_alignment(
-            fig,
-            json_out=str(Path(out_png).with_suffix(".alignment.json")),
-            overlay_svg=str(Path(out_png).with_suffix(".alignment.svg")),
-            tolerance_pt=1.5,
-            gutter_tolerance_pt=1.5,
-            strict=True,
-        )
-
+    align_panels(fig, out_png)
     save_manuscript_figure(fig, out_png)
     plt.close(fig)
